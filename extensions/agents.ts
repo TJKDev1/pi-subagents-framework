@@ -20,7 +20,10 @@ export interface AgentConfig {
 }
 
 /** Flat-string YAML frontmatter parser (id/title/name/description/model). Block scalars are ignored. */
-export function parseFrontmatter(content: string): { frontmatter: Record<string, string>; body: string } {
+export function parseFrontmatter(content: string): {
+	frontmatter: Record<string, string>;
+	body: string;
+} {
 	const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
 	if (!match) return { frontmatter: {}, body: content };
 	const frontmatter: Record<string, string> = {};
@@ -28,7 +31,10 @@ export function parseFrontmatter(content: string): { frontmatter: Record<string,
 		const kv = line.match(/^(\w[\w-]*):\s*(.*)$/);
 		if (!kv) continue;
 		let value = kv[2].trim();
-		if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+		if (
+			(value.startsWith('"') && value.endsWith('"')) ||
+			(value.startsWith("'") && value.endsWith("'"))
+		) {
 			value = value.slice(1, -1);
 		}
 		if (value && value !== ">-" && value !== "|") frontmatter[kv[1]] = value;
@@ -113,7 +119,8 @@ function loadPiAgents(dir: string, source: "project" | "user"): AgentConfig[] {
 		if (!name) continue;
 		agents.push({
 			name,
-			description: frontmatter.description?.trim() || firstBodyLine(body) || name,
+			description:
+				frontmatter.description?.trim() || firstBodyLine(body) || name,
 			model: frontmatter.model,
 			systemPrompt: body,
 			source,
@@ -128,7 +135,10 @@ function loadPiAgents(dir: string, source: "project" | "user"): AgentConfig[] {
  * .pi/agents (nearest ancestor) > ~/.pi/agent/agents.
  * `userAgentsDir` is injectable for tests (defaults to pi's user agent dir).
  */
-export function discoverAgents(cwd: string, userAgentsDir = path.join(os.homedir(), ".pi", "agent", "agents")): AgentConfig[] {
+export function discoverAgents(
+	cwd: string,
+	userAgentsDir = path.join(os.homedir(), ".pi", "agent", "agents"),
+): AgentConfig[] {
 	const byName = new Map<string, AgentConfig>();
 	const add = (agents: AgentConfig[]) => {
 		for (const agent of agents) byName.set(agent.name, agent);

@@ -17,10 +17,22 @@ function write(p: string, content: string): void {
 test("modes win name conflicts, project over user; description derives from title", () => {
 	const root = fixture();
 	const userDir = path.join(root, "user-agents");
-	write(path.join(userDir, "planner.md"), "---\nname: planner\ndescription: User planner\n---\nuser prompt\n");
-	write(path.join(root, ".pi", "agents", "planner.md"), "---\nname: planner\ndescription: Project planner\n---\nproject prompt\n");
-	write(path.join(root, ".agents", "modes", "planner.md"), "---\nid: planner\ntitle: Planner\n---\nmodes prompt\n");
-	write(path.join(root, ".agents", "modes", "scout.md"), "---\nid: scout\ntitle: Scout\n---\nscout prompt\n");
+	write(
+		path.join(userDir, "planner.md"),
+		"---\nname: planner\ndescription: User planner\n---\nuser prompt\n",
+	);
+	write(
+		path.join(root, ".pi", "agents", "planner.md"),
+		"---\nname: planner\ndescription: Project planner\n---\nproject prompt\n",
+	);
+	write(
+		path.join(root, ".agents", "modes", "planner.md"),
+		"---\nid: planner\ntitle: Planner\n---\nmodes prompt\n",
+	);
+	write(
+		path.join(root, ".agents", "modes", "scout.md"),
+		"---\nid: scout\ntitle: Scout\n---\nscout prompt\n",
+	);
 
 	const agents = discoverAgents(root, userDir);
 	assert.equal(agents.length, 2);
@@ -39,8 +51,14 @@ test("modes win name conflicts, project over user; description derives from titl
 test("project agents override user agents when no mode conflicts", () => {
 	const root = fixture();
 	const userDir = path.join(root, "user-agents");
-	write(path.join(userDir, "worker.md"), "---\nname: worker\ndescription: User worker\n---\nuser prompt\n");
-	write(path.join(root, ".pi", "agents", "worker.md"), "---\nname: worker\ndescription: Project worker\n---\nproject prompt\n");
+	write(
+		path.join(userDir, "worker.md"),
+		"---\nname: worker\ndescription: User worker\n---\nuser prompt\n",
+	);
+	write(
+		path.join(root, ".pi", "agents", "worker.md"),
+		"---\nname: worker\ndescription: Project worker\n---\nproject prompt\n",
+	);
 
 	const agents = discoverAgents(root, userDir);
 	assert.equal(agents.length, 1);
@@ -53,9 +71,12 @@ test("pi-native agents: model honored, tools ignored, description falls back to 
 	const userDir = path.join(root, "user-agents");
 	write(
 		path.join(userDir, "reviewer.md"),
-		"---\nname: reviewer\ndescription: \"Reviews: code\"\nmodel: claude-haiku-4-5\ntools: read, grep\n---\nreview prompt\n",
+		'---\nname: reviewer\ndescription: "Reviews: code"\nmodel: claude-haiku-4-5\ntools: read, grep\n---\nreview prompt\n',
 	);
-	write(path.join(userDir, "worker.md"), "---\nname: worker\n---\n# Worker\n\nworker prompt\n");
+	write(
+		path.join(userDir, "worker.md"),
+		"---\nname: worker\n---\n# Worker\n\nworker prompt\n",
+	);
 
 	const agents = discoverAgents(root, userDir);
 	assert.equal(agents.length, 2);
@@ -75,10 +96,19 @@ test("pi-native agents: model honored, tools ignored, description falls back to 
 
 test("mode files without id are skipped; discovery works from a nested cwd", () => {
 	const root = fixture();
-	write(path.join(root, ".agents", "modes", "scout.md"), "---\nid: scout\ntitle: Scout\n---\nscout prompt\n");
-	write(path.join(root, ".agents", "modes", "broken.md"), "---\ntitle: No id\n---\nbody\n");
+	write(
+		path.join(root, ".agents", "modes", "scout.md"),
+		"---\nid: scout\ntitle: Scout\n---\nscout prompt\n",
+	);
+	write(
+		path.join(root, ".agents", "modes", "broken.md"),
+		"---\ntitle: No id\n---\nbody\n",
+	);
 
-	const agents = discoverAgents(path.join(root, "src", "deep"), path.join(root, "empty-user"));
+	const agents = discoverAgents(
+		path.join(root, "src", "deep"),
+		path.join(root, "empty-user"),
+	);
 	assert.equal(agents.length, 1);
 	assert.equal(agents[0].name, "scout");
 });

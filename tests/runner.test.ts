@@ -56,20 +56,45 @@ test("getPiInvocation: spawns the current script under node (argv[1] exists in t
 test("parseEventLine: ignores empty and malformed lines", () => {
 	assert.equal(parseEventLine(""), null);
 	assert.equal(parseEventLine("not json"), null);
-	assert.deepEqual(parseEventLine('{"type":"message_end"}'), { type: "message_end" });
+	assert.deepEqual(parseEventLine('{"type":"message_end"}'), {
+		type: "message_end",
+	});
 });
 
 test("addMessageUsage: accumulates usage from assistant messages only", () => {
-	const usage: UsageStats = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, contextTokens: 0, turns: 0 };
+	const usage: UsageStats = {
+		input: 0,
+		output: 0,
+		cacheRead: 0,
+		cacheWrite: 0,
+		cost: 0,
+		contextTokens: 0,
+		turns: 0,
+	};
 
 	addMessageUsage(usage, { role: "user" });
 	assert.equal(usage.turns, 0);
 
 	addMessageUsage(usage, {
 		role: "assistant",
-		usage: { input: 100, output: 50, cacheRead: 20, cacheWrite: 10, cost: { total: 0.001 }, totalTokens: 150 },
+		usage: {
+			input: 100,
+			output: 50,
+			cacheRead: 20,
+			cacheWrite: 10,
+			cost: { total: 0.001 },
+			totalTokens: 150,
+		},
 	});
-	assert.deepEqual(usage, { input: 100, output: 50, cacheRead: 20, cacheWrite: 10, cost: 0.001, contextTokens: 150, turns: 1 });
+	assert.deepEqual(usage, {
+		input: 100,
+		output: 50,
+		cacheRead: 20,
+		cacheWrite: 10,
+		cost: 0.001,
+		contextTokens: 150,
+		turns: 1,
+	});
 });
 
 test("truncateOutput: caps multi-byte safe output at the cap", () => {

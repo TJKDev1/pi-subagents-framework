@@ -45,10 +45,21 @@ export interface AgentRun {
 	step?: number;
 }
 
-const emptyUsage = (): UsageStats => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, contextTokens: 0, turns: 0 });
+const emptyUsage = (): UsageStats => ({
+	input: 0,
+	output: 0,
+	cacheRead: 0,
+	cacheWrite: 0,
+	cost: 0,
+	contextTokens: 0,
+	turns: 0,
+});
 
 /** Resolve how to spawn pi: inside the pi shim run the current script via process.execPath, else `pi` on PATH (Windows .cmd shim). */
-export function getPiInvocation(args: string[]): { command: string; args: string[] } {
+export function getPiInvocation(args: string[]): {
+	command: string;
+	args: string[];
+} {
 	const currentScript = process.argv[1];
 	const isBunVirtualScript = currentScript?.startsWith("/$bunfs/root/");
 	if (currentScript && !isBunVirtualScript && fs.existsSync(currentScript)) {
@@ -62,7 +73,11 @@ export function getPiInvocation(args: string[]): { command: string; args: string
 }
 
 /** Full child arg vector: JSON mode, print, ephemeral, trusted, agent prompt, task. */
-export function buildSpawnArgs(agent: AgentConfig, promptFilePath: string | null, task: string): string[] {
+export function buildSpawnArgs(
+	agent: AgentConfig,
+	promptFilePath: string | null,
+	task: string,
+): string[] {
 	const args = ["--mode", "json", "-p", "--no-session", "--approve"];
 	if (agent.model) args.push("--model", agent.model);
 	if (promptFilePath) args.push("--append-system-prompt", promptFilePath);
@@ -95,7 +110,10 @@ interface MessageUsageLike {
 }
 
 /** Accumulate usage from an assistant message (non-assistant messages are ignored). */
-export function addMessageUsage(usage: UsageStats, msg: MessageUsageLike): void {
+export function addMessageUsage(
+	usage: UsageStats,
+	msg: MessageUsageLike,
+): void {
 	if (msg.role !== "assistant") return;
 	usage.turns++;
 	const u = msg.usage;
@@ -121,12 +139,21 @@ export function getFinalOutput(messages: Message[]): string {
 }
 
 export function isFailedResult(run: AgentRun): boolean {
-	return run.exitCode !== 0 || run.stopReason === "error" || run.stopReason === "aborted";
+	return (
+		run.exitCode !== 0 ||
+		run.stopReason === "error" ||
+		run.stopReason === "aborted"
+	);
 }
 
 export function getResultOutput(run: AgentRun): string {
 	if (isFailedResult(run)) {
-		return run.errorMessage || run.stderr || getFinalOutput(run.messages) || "(no output)";
+		return (
+			run.errorMessage ||
+			run.stderr ||
+			getFinalOutput(run.messages) ||
+			"(no output)"
+		);
 	}
 	return getFinalOutput(run.messages) || "(no output)";
 }
@@ -150,7 +177,12 @@ export interface RunOptions {
 }
 
 /** Spawn one child, stream its JSON events into `run`, resolve on close. Aborts via signal. */
-export async function runAgent(agents: AgentConfig[], agentName: string, task: string, opts: RunOptions = {}): Promise<AgentRun> {
+export async function runAgent(
+	agents: AgentConfig[],
+	agentName: string,
+	task: string,
+	opts: RunOptions = {},
+): Promise<AgentRun> {
 	const agent = agents.find((a) => a.name === agentName);
 	const run: AgentRun = {
 		agent: agentName,
@@ -166,7 +198,11 @@ export async function runAgent(agents: AgentConfig[], agentName: string, task: s
 
 	if (!agent) {
 		const available = agents.map((a) => `"${a.name}"`).join(", ") || "none";
-		return { ...run, exitCode: 1, stderr: `Unknown agent: "${agentName}". Available agents: ${available}.` };
+		return {
+			...run,
+			exitCode: 1,
+			stderr: `Unknown agent: "${agentName}". Available agents: ${available}.`,
+		};
 	}
 
 	const emitUpdate = () => opts.onUpdate?.(run);
@@ -175,9 +211,14 @@ export async function runAgent(agents: AgentConfig[], agentName: string, task: s
 	let tmpPrompt: string | null = null;
 	try {
 		if (agent.systemPrompt.trim()) {
-			tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "pi-subagent-"));
+			tmpDir = await fs.promises.mkdtemp(
+				path.join(os.tmpdir(), "pi-subagent-"),
+			);
 			tmpPrompt = path.join(tmpDir, "prompt.md");
-			await fs.promises.writeFile(tmpPrompt, agent.systemPrompt, { encoding: "utf-8", mode: 0o600 });
+			await fs.promises.writeFile(tmpPrompt, agent.systemPrompt, {
+				encoding: "utf-8",
+				mode: 0o600,
+			});
 		}
 
 		const invocation = getPiInvocation(buildSpawnArgs(agent, tmpPrompt, task));
@@ -240,9 +281,11 @@ export async function runAgent(agents: AgentConfig[], agentName: string, task: s
 		return run;
 	} finally {
 		if (tmpDir)
-			await fs.promises.rm(tmpDir, { recursive: true, force: true }).catch(() => {
-				/* ignore */
-			});
+			await fs.promises
+				.rm(tmpDir, { recursive: true, force: true })
+				.catch(() => {
+					/* ignore */
+				});
 	}
 }
 
@@ -276,7 +319,11 @@ export interface ChainOptions extends RunOptions {
 }
 
 /** Sequential steps; `{previous}` in a step's task is replaced with the prior step's final output. Stops at the first failure. */
-export async function runChain(agents: AgentConfig[], chain: TaskStep[], opts: ChainOptions = {}): Promise<AgentRun[]> {
+export async function runChain(
+	agents: AgentConfig[],
+	chain: TaskStep[],
+	opts: ChainOptions = {},
+): Promise<AgentRun[]> {
 	const results: AgentRun[] = [];
 	let previous = "";
 	for (let i = 0; i < chain.length; i++) {
@@ -294,7 +341,11 @@ export async function runChain(agents: AgentConfig[], chain: TaskStep[], opts: C
 }
 
 /** Run tasks concurrently (MAX_CONCURRENCY at a time); every task reports independently. */
-export async function runParallel(agents: AgentConfig[], tasks: TaskStep[], opts: ChainOptions = {}): Promise<AgentRun[]> {
+export async function runParallel(
+	agents: AgentConfig[],
+	tasks: TaskStep[],
+	opts: ChainOptions = {},
+): Promise<AgentRun[]> {
 	const all: AgentRun[] = tasks.map((t) => ({
 		agent: t.agent,
 		source: "unknown",
