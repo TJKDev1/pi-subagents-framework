@@ -3,7 +3,7 @@
 > This plan encodes the decisions made in the initial design Q&A. Read it before changing scope.
 > Milestones M0–M3; status at top.
 
-**Status: M0 done. M1 (core v0.1) done — smoke-tested (scout ran against extensions/ in a real child session). M2 (verify & trim) is next.**
+**Status: M0 done. M1 (core v0.1) done — smoke-tested (scout ran against extensions/ in a real child session). M2 (verify & trim) done — trust propagation confirmed, skills-dedupe resolved, example extras trimmed. M3 (packaging & dogfooding) is next.**
 
 ---
 
@@ -101,8 +101,8 @@ No confirmation prompts. The child is non-interactive (`-p --mode json`), so it 
 trust prompt; without a saved decision or `--approve`, `defaultProjectTrust: "ask"` ignores
 project resources entirely. The runner therefore passes `--approve` — the parent already decided
 trust, and saved `trust.json` decisions apply to the child anyway via the parent-path lookup.
-Verify in M1 that a child actually loads `.agents/skills` + `.pi/settings.json` when the parent
-ran with a one-shot `-a` and no saved decision.
+Verified in M2: a child spawned with `--approve` from an untrusted-location parent (one-shot
+`-a`, no saved `trust.json`) loaded both `.agents/skills` and `.pi/settings.json` — see §9.
 
 ## 4. Repo layout
 
@@ -169,11 +169,24 @@ pi-subagents-framework/
 - Parent conversation inheritance.
 - Recursion depth guard / per-subagent cost budgets (known risk today — see §3.2).
 
-## 9. Open verification items
+## 9. Verification results (M2 — both items resolved)
 
-- Does `pi.skills: [".agents/skills"]` in package.json dedupe against pi's native
-  `.agents/skills` auto-load? (Check during M1 dev; adjust manifest if double-loaded.)
-- Confirm child trust propagation: with `--approve` on the child and no saved `trust.json`
-  decision, `.agents/skills` and `.pi/settings.json` actually load in the child (test with a
-  real run in M1). The JSON event shape is settled — the reference example parses
-  `message_end` usage/stop-reason already.
+- **Skills dedupe: no issue.** Pi dedupes skills by canonicalized file path (`loadSkills` in
+  `dist/core/skills.js`: a `realPathSet` silently skips a file already loaded from another
+  source). `pi.skills: [".agents/skills"]` (package) and the native project `.agents/skills`
+  auto-load resolve to the same files, so the second load is skipped — no double-load, no
+  collision warning. Verified empirically: with the repo installed as a local package, the
+  four dev skills appear exactly once in a session and stderr is clean. The `pi.skills`
+  manifest entry stays — it is what ships the skills to installed consumers (package
+  convention dirs only auto-discover `skills/`, not `.agents/skills`).
+- **Child trust propagation: confirmed.** Test project created under the system temp dir
+  (outside every trusted root) with `.agents/modes/checker.md`, `.agents/skills/repo-skill/`,
+  and `.pi/settings.json` (with a `skills` array pointing at an external `probe-skill`).
+  Parent ran `pi -p --mode json -a -e <extension>` (one-shot approve, no saved decision);
+  the runner's `--approve` child then reported both `repo-skill` (from `.agents/skills`)
+  and `probe-skill` (from `.pi/settings.json`) as available, with the inherited cwd. So
+  `--approve` correctly makes non-interactive children load project resources.
+
+## 10. Open items
+
+- None. (Recursion guard / cost budgets remain deliberately out of scope — see §8.)

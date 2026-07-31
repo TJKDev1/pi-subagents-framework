@@ -7,11 +7,11 @@ extensions, settings, model, and filesystem access as the main agent. Nothing re
 nothing sandboxed. The core is deliberately bare: a `subagent` tool (single / parallel /
 chain) and a `/subagent` command. Deeper features are separate extensions on top.
 
-Status: **M1 done** (core v0.1: `subagent` tool + `/subagent` command, three-source agent discovery, `pi` subprocess runner). M2/3 next — see PLAN.md.
+Status: **M2 done** (core v0.1 shipped; trust propagation and skills dedupe verified). M3 (packaging & dogfooding) next — see PLAN.md.
 
 ## Layout
 
-- `extensions/` — the extension (to be implemented)
+- `extensions/` — the extension: `index.ts` (tool + command), `agents.ts` (discovery), `runner.ts` (spawn + orchestration)
 - `.agents/` — AGENTS-1 standard config: manifest, modes (subagent defs), policies, dev skills
 - `tests/` — `node --test` checks
 - `PLAN.md` — full plan
