@@ -156,7 +156,9 @@ export default function (pi: ExtensionAPI) {
 						content: [
 							{
 								type: "text",
-								text: `Chain stopped at step ${results.length} (${last.agent}): ${getResultOutput(last)}`,
+								text: truncateOutput(
+									`Chain stopped at step ${results.length} (${last.agent}): ${getResultOutput(last)}`,
+								),
 							},
 						],
 						details: makeDetails("chain")(results),
@@ -167,7 +169,8 @@ export default function (pi: ExtensionAPI) {
 					content: [
 						{
 							type: "text",
-							text: getFinalOutput(last.messages) || "(no output)",
+							text:
+								truncateOutput(getFinalOutput(last.messages)) || "(no output)",
 						},
 					],
 					details: makeDetails("chain")(results),
@@ -222,7 +225,7 @@ export default function (pi: ExtensionAPI) {
 				onUpdate: (r) =>
 					sendUpdate(
 						makeDetails("single")([r]),
-						getFinalOutput(r.messages) || "(running...)",
+						truncateOutput(getFinalOutput(r.messages)) || "(running...)",
 					),
 			});
 			if (isFailedResult(run)) {
@@ -230,7 +233,9 @@ export default function (pi: ExtensionAPI) {
 					content: [
 						{
 							type: "text",
-							text: `Agent ${run.stopReason || "failed"}: ${getResultOutput(run)}`,
+							text: truncateOutput(
+								`Agent ${run.stopReason || "failed"}: ${getResultOutput(run)}`,
+							),
 						},
 					],
 					details: makeDetails("single")([run]),
@@ -239,7 +244,10 @@ export default function (pi: ExtensionAPI) {
 			}
 			return {
 				content: [
-					{ type: "text", text: getFinalOutput(run.messages) || "(no output)" },
+					{
+						type: "text",
+						text: truncateOutput(getFinalOutput(run.messages)) || "(no output)",
+					},
 				],
 				details: makeDetails("single")([run]),
 			};

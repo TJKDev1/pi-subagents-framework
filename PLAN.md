@@ -3,7 +3,7 @@
 > This plan encodes the decisions made in the initial design Q&A. Read it before changing scope.
 > Milestones M0–M3; status at top.
 
-**Status: M0 done. M1 (core v0.1) done — smoke-tested (scout ran against extensions/ in a real child session). M2 (verify & trim) done — trust propagation confirmed, skills-dedupe resolved, example extras trimmed. M3 (packaging & dogfooding) is next.**
+**Status: M0–M3 done.** M0 repo setup, M1 core v0.1 (smoke-tested), M2 verify & trim (trust propagation + skills dedupe confirmed), M3 packaging & dogfooding (install verified, README rewritten, extension improved itself — see §9).
 
 ---
 
@@ -190,3 +190,9 @@ pi-subagents-framework/
 ## 10. Open items
 
 - None. (Recursion guard / cost budgets remain deliberately out of scope — see §8.)
+
+## 11. M3 verification results
+
+- **Packaging**: `npm pack` tarball ships exactly `extensions/` + `.agents/skills/` + README + package.json (stale `.gitkeep` removed). Local install (`pi install <abs path>`) loads the tool in a real session; the installed extension ran the whole dogfood round. Git install (`pi install git:host/user/repo@ref`) uses the same resolution path after the clone step (already proven by the ponytail install); untestable end-to-end without a remote.
+- **Dogfooding**: the framework improved itself — scout (read-only) located the untruncated-output gap in single/chain mode vs parallel; planner produced the fix plan; worker (chain step, `{previous}` handoff) wrapped the five content returns in `truncateOutput`; parent reviewed the diff and re-ran `npm test` (10/10). First real chain run; `{previous}` substitution and sequential handoff confirmed.
+- **README**: rewritten from stub — install (npm/git/local), tool modes with examples, agent sources/precedence, spawn model, trust rationale, status.
