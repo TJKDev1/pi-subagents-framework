@@ -23,4 +23,5 @@ x:
       pi-subagents extension parses them (id/title + body = system prompt)
       and spawns a real pi session per agent. Model overrides are
       intentionally not supported in v0 — subagents use the parent's model
-      (full parity). See PLAN.md.
+      (full parity). toolIntent frontmatter is advisory only in v0:
+      documented posture, not enforced (full capability by design). See PLAN.md.

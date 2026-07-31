@@ -37,9 +37,11 @@ tests/
 2. `agents.ts` discovers agent definitions (modes + pi-native dirs), normalizes to
    `AgentConfig { name, description, model?, systemPrompt, source, filePath }`.
 3. `runner.ts` spawns per agent:
-   `pi --mode json -p --no-session [--model X] --append-system-prompt <prompt> <task>`
-   — **no `--tools` flag** (full capability by construction; the child reads the same
-   config/skills/settings as the parent).
+   `pi --mode json -p --no-session --approve [--model X] --append-system-prompt <prompt> <task>`
+   — `--approve` is required: non-interactive children never show a trust prompt and
+   `defaultProjectTrust: "ask"` would silently skip `.agents/skills`/`.pi/settings`/project
+   extensions. The parent already decided trust; propagate it. No `--tools` flag (full
+   capability by construction; the child reads the same config/skills/settings as the parent).
 4. Child emits a JSON event stream on stdout; parse `message_end` for final text + usage.
 5. Result text goes back to the main model; usage stats land in tool `details`.
 
@@ -79,6 +81,16 @@ used in `{ agent: "my-agent" }`.
 ## Pitfalls
 
 - `--mode json` UI methods are no-ops in the child; subagents can't ask the user questions.
+- **Always pass `--approve` to the child.** Non-interactive `pi` never prompts for project
+  trust; with no saved `trust.json` decision it silently skips project resources — the
+  subagent would lose `.agents/skills`, `.pi/settings.json`, and project extensions.
+- **Spawn pi via `getPiInvocation()`-style resolution** (spawn `process.execPath` + current
+  script when running inside the pi shim, else `pi` on PATH). Bare `spawn("pi", ...)` breaks
+  on Windows where `pi` is a `.cmd` shim. Copy the helper from the shipped example
+  (`examples/extensions/subagent/index.ts`).
 - Keep spawn args explicit; never add `--tools` (silent capability regression).
 - Abort: Ctrl+C must kill child processes (spawn with `detached: false`, forward the signal).
+- **No recursion guard.** A child inherits extensions from global settings — including this
+  one — so a subagent can call the `subagent` tool on itself (unbounded 8×4 fan-out per
+  level). Known risk in v0; a depth cap is a layered extension, not core.
 - `.agents/modes` files are canonical repo config — don't generate or rewrite them.

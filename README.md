@@ -7,7 +7,7 @@ extensions, settings, model, and filesystem access as the main agent. Nothing re
 nothing sandboxed. The core is deliberately bare: a `subagent` tool (single / parallel /
 chain) and a `/subagent` command. Deeper features are separate extensions on top.
 
-Status: **planning** (M0 done, implementation in M1 — see PLAN.md).
+Status: **M1 done** (core v0.1: `subagent` tool + `/subagent` command, three-source agent discovery, `pi` subprocess runner). M2/3 next — see PLAN.md.
 
 ## Layout
 

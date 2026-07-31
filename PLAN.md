@@ -3,7 +3,7 @@
 > This plan encodes the decisions made in the initial design Q&A. Read it before changing scope.
 > Milestones M0–M3; status at top.
 
-**Status: M0 done. M1 (core v0.1) is next.**
+**Status: M0 done. M1 (core v0.1) done — smoke-tested (scout ran against extensions/ in a real child session). M2 (verify & trim) is next.**
 
 ---
 
@@ -24,12 +24,12 @@ extensions** layered on this framework — not in the core.
 | Question | Decision |
 | --- | --- |
 | "Access to everything" | **Full capability set.** Same tools/skills/extensions/settings/model/fs. Fresh context per agent (repo + task + own prompt). No parent history, no live parent-state access. |
-| Runtime architecture | **Spawn `pi` subprocess** per agent: `pi --mode json -p --no-session`. Pi's ExtensionAPI has no nested in-process agent loop; subprocess is the documented, proven path (pi's own `subagent` example). |
+| Runtime architecture | **Spawn `pi` subprocess** per agent: `pi --mode json -p --no-session --approve`. Pi's ExtensionAPI has no nested in-process agent loop; subprocess is the documented, proven path (pi's own `subagent` example). |
 | Invocation surface | **`subagent` tool** (single / parallel / chain) + **`/subagent` command**. Workflow prompts (`/implement` presets) = separate extension, not core. |
-| Agent definitions | **Follow the standard**: `.agents/modes/*.md` (AGENTS-1 — our extension parses manifest + modes) **plus** pi-native `~/.pi/agent/agents/*.md` and `.pi/agents/*.md` so existing agents keep working. |
+| Agent definitions | **Follow the standard**: `.agents/modes/*.md` (AGENTS-1 — our extension parses manifest + modes) **plus** pi-native `~/.pi/agent/agents/*.md` and `.pi/agents/*.md` so existing agents keep working. Modes carry `title`, not `description` — the normalized config derives `description` from `title` (or the body's first line) so the tool's agent picker keeps a blurb for every agent. |
 | Interactivity | **Headless JSON.** Subagents cannot ask the user questions mid-run (UI is no-op in json mode). No IPC question proxying in v0. |
 | Distribution | **Single root npm package** (`pi-subagents`), installable via `pi install` / npm. Future features = separate packages/repos. |
-| Trust | **No prompts.** Subagent = normal pi session; the parent's existing project-trust gate already covers `.agents/skills`. |
+| Trust | **No prompts.** Children are non-interactive: they never show a trust prompt, so the runner passes `--approve` (the parent already decided trust). A bare child with `defaultProjectTrust: "ask"` would silently skip `.agents/skills` and project settings — see §3.4. |
 | Dev skills | Ship all four in `.agents/skills/`: `pi-extension-dev`, `pi-package-dev`, `agents-spec-ref`, `subagents-framework-dev`. |
 
 ## 3. Architecture
@@ -48,24 +48,37 @@ Sources, in precedence order (project overrides user on name conflict):
 
 Normalized to `AgentConfig { name, description, model?, systemPrompt, source, filePath }`.
 `tools` frontmatter is **ignored** (full capability by design); `model` is honored where pi's
-own convention provides it.
+own convention provides it. Other AGENTS-1 mode fields (`toolIntent`, `enableSkills`,
+`disableSkills`, `includeSnippets`) are **not parsed in v0** — `toolIntent` in the shipped
+modes is advisory documentation only (a real AGENTS-1 field, but nothing enforces it here;
+enforcement would be `--tools` wiring or a layered extension).
 
 ### 3.2 Runner (`extensions/runner.ts`)
 
 Per agent spawn:
 
 ```text
-pi --mode json -p --no-session [--model <agent.model>] --append-system-prompt <prompt-file> <task>
+pi --mode json -p --no-session --approve [--model <agent.model>] --append-system-prompt <prompt-file> <task>
 ```
 
 - `--mode json`: structured event stream on stdout → parse `message_end` for final text, usage,
-  stop reason.
+  stop reason (event shape, incl. `msg.usage`/`msg.stopReason`, is already proven by pi's shipped
+  subagent example — no design risk here).
 - `-p` print mode: no TUI in the child.
 - `--no-session`: ephemeral, nothing persisted.
+- `--approve`: trust project resources in the child. Non-interactive children never show a trust
+  prompt and `defaultProjectTrust: "ask"` would **silently skip** `.agents/skills`, `.pi/settings`,
+  and project extensions. The parent already decided trust — propagate it with this flag.
 - `--append-system-prompt`: agent's system prompt + task go in as a file or inline text.
 - **No `--tools` flag**: full toolset inherited by construction.
+- Spawn via the reference example's `getPiInvocation()` pattern (spawn `process.execPath` + current
+  script when running from the pi shim, else `pi` on PATH). Bare `spawn("pi", ...)` breaks on
+  Windows, where `pi` is a `.cmd` shim.
 - cwd inherited → same repo context, same `.agents/skills`, same `.pi/settings`, same extensions
   the main session would load.
+- **Known risk (no guard in v0)**: the child inherits extensions from global settings — including
+  this one — so a subagent can call the `subagent` tool on itself. No recursion depth limit and no
+  cost budget; fan-out is bounded only by `MAX_PARALLEL_TASKS`×`MAX_CONCURRENCY` per level.
 
 Capability levels (the example's numbers, keep as defaults):
 `MAX_PARALLEL_TASKS = 8`, `MAX_CONCURRENCY = 4`, per-task output cap ~50 KB.
@@ -84,8 +97,12 @@ Capability levels (the example's numbers, keep as defaults):
 
 ### 3.4 Trust
 
-No confirmation prompts. The subprocess reads the same config as the parent; project trust is
-decided by pi's existing flow when the parent session starts.
+No confirmation prompts. The child is non-interactive (`-p --mode json`), so it never shows a
+trust prompt; without a saved decision or `--approve`, `defaultProjectTrust: "ask"` ignores
+project resources entirely. The runner therefore passes `--approve` — the parent already decided
+trust, and saved `trust.json` decisions apply to the child anyway via the parent-path lookup.
+Verify in M1 that a child actually loads `.agents/skills` + `.pi/settings.json` when the parent
+ran with a one-shot `-a` and no saved decision.
 
 ## 4. Repo layout
 
@@ -122,10 +139,16 @@ pi-subagents-framework/
 
 - **M0 — Repo setup** ✅ git init, package.json, AGENTS.md, README, PLAN.md, `.agents/`
   skeleton (manifest, prompts, modes, policies, skills), first commit.
-- **M1 — Core v0.1**: `agents.ts` (discovery) + `runner.ts` (single spawn + JSON parsing) +
-  `index.ts` (tool + command, minimal render). Runnable check: discovery + spawn-args builder
-  tests. Smoke test: `pi -e ./extensions/index.ts`.
-- **M2 — Parallel + chain**, usage stats, abort propagation, output caps, expanded view.
+- **M1 — Core v0.1**: adapt the shipped reference implementation
+  (`examples/extensions/subagent/` inside the pi package, MIT) as the base — it already
+  implements spawn, JSON parsing (usage/stopReason), single/parallel/chain, abort, output caps,
+  and rendering. Replace its discovery with `agents.ts` (3-source), add `--approve` and the
+  Windows-safe `getPiInvocation`-style spawn, delete the `tools` allowlist path. Runnable checks:
+  discovery + spawn-args builder tests. Smoke test: `pi -e ./extensions/index.ts`.
+- **M2 — Verify & trim**: confirm child trust propagation (`--approve` → child loads
+  `.agents/skills` + `.pi/settings.json`), resolve the skills-dedupe open item, and trim example
+  extras out of core scope (workflow prompts, `confirmProjectAgents`). Parallel/chain/usage/abort
+  are already shipped by the example — no rebuild needed.
 - **M3 — Packaging & dogfooding**: `pi install` from git, README polish, then **use the
   extension to improve itself** (scout → planner → worker on real extension tasks), iterate.
 
@@ -134,7 +157,8 @@ pi-subagents-framework/
 - One runnable check per non-trivial module, `node --test`, no frameworks:
   - `agents.test.ts` — discovery from fixture dirs (modes + pi dirs, precedence, frontmatter
     parsing).
-  - `runner.test.ts` — spawn-args builder (flags, prompt file, model).
+  - `runner.test.ts` — spawn-args builder (flags incl. `--approve`, prompt file, model,
+    `getPiInvocation` resolution).
 - Manual smoke: `pi -e ./extensions/index.ts "use scout to map the extension code"`.
 
 ## 8. Out of scope (v0 — separate extensions later)
@@ -143,9 +167,13 @@ pi-subagents-framework/
 - Interactive subagents (question proxying over IPC).
 - In-process runner (needs a proper pi API).
 - Parent conversation inheritance.
+- Recursion depth guard / per-subagent cost budgets (known risk today — see §3.2).
 
 ## 9. Open verification items
 
 - Does `pi.skills: [".agents/skills"]` in package.json dedupe against pi's native
   `.agents/skills` auto-load? (Check during M1 dev; adjust manifest if double-loaded.)
-- Confirm `--mode json` event shape for usage/stop-reason parsing (test with a real run in M1).
+- Confirm child trust propagation: with `--approve` on the child and no saved `trust.json`
+  decision, `.agents/skills` and `.pi/settings.json` actually load in the child (test with a
+  real run in M1). The JSON event shape is settled — the reference example parses
+  `message_end` usage/stop-reason already.
