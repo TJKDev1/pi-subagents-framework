@@ -1,0 +1,26 @@
+specVersion: 0.1.0
+defaults:
+  mode: worker
+  policy: default
+enabled:
+  modes:
+    - scout
+    - planner
+    - reviewer
+    - worker
+  policies:
+    - default
+  skills: []
+project:
+  name: pi-subagents
+  description: Pi extension framework for full-capability subagents.
+  languages:
+    - typescript
+x:
+  pi-subagents:
+    note: >-
+      Modes in .agents/modes/*.md double as subagent definitions: the
+      pi-subagents extension parses them (id/title + body = system prompt)
+      and spawns a real pi session per agent. Model overrides are
+      intentionally not supported in v0 — subagents use the parent's model
+      (full parity). See PLAN.md.

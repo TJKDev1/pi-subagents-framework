@@ -1,0 +1,22 @@
+id: default
+description: >-
+  Full capability. Subagents are real pi sessions: unrestricted filesystem,
+  exec, network, and MCP access. No confirmation gates — trust is handled by
+  pi's project-trust flow on the parent session.
+capabilities:
+  filesystem:
+    allow: true
+  exec:
+    allow: true
+  network:
+    allow: true
+  mcp:
+    allow: true
+paths:
+  allow:
+    - "**"
+  deny: []
+  redact: []
+confirmations:
+  requiredFor: []
+limits: {}

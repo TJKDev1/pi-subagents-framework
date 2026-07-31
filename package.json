@@ -1,0 +1,21 @@
+{
+  "name": "pi-subagents",
+  "version": "0.1.0",
+  "description": "Delegate tasks to full-capability pi subagents. Each subagent is a real pi session with the same tools, skills, settings, and access as the main agent.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["pi", "pi-extension", "subagent", "agents"],
+  "files": ["extensions", ".agents/skills"],
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-ai": "*",
+    "typebox": "*"
+  },
+  "pi": {
+    "extensions": ["extensions"],
+    "skills": [".agents/skills"]
+  }
+}
