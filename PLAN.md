@@ -1,4 +1,4 @@
-# PLAN.md — pi-subagents
+# PLAN.md — pi-subagents-framework
 
 > This plan encodes the decisions made in the initial design Q&A. Read it before changing scope.
 > Milestones M0–M3; status at top.
@@ -28,7 +28,7 @@ extensions** layered on this framework — not in the core.
 | Invocation surface | **`subagent` tool** (single / parallel / chain) + **`/subagent` command**. Workflow prompts (`/implement` presets) = separate extension, not core. |
 | Agent definitions | **Follow the standard**: `.agents/modes/*.md` (AGENTS-1 — our extension parses manifest + modes) **plus** pi-native `~/.pi/agent/agents/*.md` and `.pi/agents/*.md` so existing agents keep working. Modes carry `title`, not `description` — the normalized config derives `description` from `title` (or the body's first line) so the tool's agent picker keeps a blurb for every agent. |
 | Interactivity | **Headless JSON.** Subagents cannot ask the user questions mid-run (UI is no-op in json mode). No IPC question proxying in v0. |
-| Distribution | **Single root npm package** (`pi-subagents`), installable via `pi install` / npm. Future features = separate packages/repos. |
+| Distribution | **Single root npm package** (`pi-subagents-framework`), installable via `pi install` / npm. Future features = separate packages/repos. |
 | Trust | **No prompts.** Children are non-interactive: they never show a trust prompt, so the runner passes `--approve` (the parent already decided trust). A bare child with `defaultProjectTrust: "ask"` would silently skip `.agents/skills` and project settings — see §3.4. |
 | Dev skills | Ship all four in `.agents/skills/`: `pi-extension-dev`, `pi-package-dev`, `agents-spec-ref`, `subagents-framework-dev`. |
 

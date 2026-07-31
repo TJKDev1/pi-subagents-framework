@@ -1,4 +1,4 @@
-# pi-subagents
+# pi-subagents-framework
 
 Delegate tasks to full-capability pi subagents.
 
@@ -14,9 +14,9 @@ extensions on top — not core.
 ## Install
 
 ```text
-pi install npm:pi-subagents            # npm
-pi install git:github.com/user/repo@v1 # git (tag or commit)
-pi install /path/to/pi-subagents       # local checkout
+pi install npm:pi-subagents-framework    # npm
+pi install git:github.com/TJKDev1/pi-subagents-framework@v0.1.0 # git (tag or commit)
+pi install /path/to/pi-subagents-framework # local checkout
 ```
 
 ## Usage
